@@ -80,6 +80,15 @@ def draw_spaceship(surface, rect):
     pygame.draw.circle(surface, (200, 250, 255), (cx, rect.centery - 2), 6)
 
 
+def add_score(pts):
+    global score, level, level_banner_timer
+    score += pts
+    new_level = 1 + score // 100
+    if new_level > level:
+        level = new_level
+        level_banner_timer = 90
+
+
 def reset_game():
     global spawn_timer, score, lives, combo, level
     global level_banner_timer, shield_timer, invuln_timer, shake_timer, paused
@@ -149,7 +158,7 @@ while running:
                 "c1": (random.randint(-r // 3, r // 3), random.randint(-r // 3, r // 3)),
                 "c2": (random.randint(-r // 3, r // 3), random.randint(-r // 3, r // 3)),
             })
-        if spawn_timer % 52 == 0:
+        if spawn_timer % 48 == 20:
             energy_stars.append({
                 "rect": pygame.Rect(random.randint(0, WIDTH - 26), -26, 26, 26),
                 "speed": 4 + (level - 1) // 2,
@@ -159,15 +168,18 @@ while running:
                 "rect": pygame.Rect(random.randint(0, WIDTH - 28), -28, 28, 28),
                 "speed": 4,
             })
+        if spawn_timer % 60 == 0:
+            add_score(1)
 
         hitbox = player.inflate(-12, -12)
+        pickup_box = player.inflate(10, 10)
 
         # Update shields
         for sh in shields[:]:
             sh["rect"].y += sh["speed"]
             if sh["rect"].top > HEIGHT:
                 shields.remove(sh)
-            elif hitbox.colliderect(sh["rect"]):
+            elif pickup_box.colliderect(sh["rect"]):
                 shields.remove(sh)
                 shield_timer = 300
                 spawn_particles(*sh["rect"].center, (80, 210, 255), 16)
@@ -181,7 +193,7 @@ while running:
             elif hitbox.colliderect(m["rect"]):
                 meteors.remove(m)
                 if shield_timer > 0:
-                    score += 5
+                    add_score(5)
                     spawn_particles(*m["rect"].center, (100, 220, 255), 18)
                     spawn_popup(m["rect"].centerx, m["rect"].centery, "+5 SMASH!", (120, 230, 255))
                 elif invuln_timer == 0:
@@ -198,18 +210,14 @@ while running:
             if e["rect"].top > HEIGHT:
                 energy_stars.remove(e)
                 combo = 0
-            elif hitbox.colliderect(e["rect"]):
+            elif pickup_box.colliderect(e["rect"]):
                 energy_stars.remove(e)
                 combo += 1
                 pts = 20 if combo >= 3 else 10
-                score += pts
+                add_score(pts)
                 spawn_particles(*e["rect"].center, (255, 220, 60), 14)
                 label = f"+{pts} x2!" if combo >= 3 else f"+{pts}"
                 spawn_popup(e["rect"].centerx, e["rect"].centery, label, (255, 235, 90))
-                new_level = 1 + score // 100
-                if new_level > level:
-                    level = new_level
-                    level_banner_timer = 90
 
         # Update particles & popups
         for p in particles[:]:
